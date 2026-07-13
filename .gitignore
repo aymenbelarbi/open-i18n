@@ -1,0 +1,53 @@
+# Dependencies
+node_modules
+.pnp
+.pnp.js
+
+# Local env files (may contain secrets — never commit these)
+.env
+.env.*
+*.local
+
+# Testing
+coverage
+.nyc_output
+
+# Turbo
+.turbo
+
+# Vercel
+.vercel
+
+# Build Outputs
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+*.pem
+*.key
+
+# Misc caches
+i18n.cache
+.cache/
+tmp/
+
+# Excluded by project owner (no CI / changeset / hooks / editor config in repo)
+.changeset
+.github
+.husky
+.vscode
+
+# Stale top-level assets (README and docs now reference docs/assets/)
+/assets/

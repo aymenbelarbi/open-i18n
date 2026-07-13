@@ -1,0 +1,10 @@
+{
+  "greeting": "Hello, {{name}}!",
+  "cartSummary": "You have %d items in <b>your cart</b>",
+  "welcome": "Welcome to {app}",
+  "stepIndicator": "Step {current} of {total}",
+  "itemCount": "{count, plural, one {# item} other {# items}}",
+  "cta": "Click <a href=\"https://example.com\">here</a> to continue",
+  "brand": "Powered by Acme",
+  "farewell": "Goodbye and see you soon"
+}

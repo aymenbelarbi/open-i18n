@@ -1,0 +1,3 @@
+source,es,fr,enforce,note
+checkout,pago,paiement,true,the checkout flow
+Wishlist,Lista de deseos,Liste de souhaits,false,saved items

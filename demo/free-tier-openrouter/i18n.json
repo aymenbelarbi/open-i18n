@@ -1,0 +1,76 @@
+{
+  "$schema": "https://raw.githubusercontent.com/aymenbelarbi/open-i18n/main/i18n.schema.json",
+  "version": "1.19",
+  "locale": {
+    "source": "en",
+    "targets": [
+      "es",
+      "fr",
+      "ja"
+    ]
+  },
+  "buckets": {
+    "json": {
+      "include": [
+        "locales/[locale].json"
+      ]
+    }
+  },
+  "provider": {
+    "id": "openrouter",
+    "models": {
+      "default": [
+        "deepseek/deepseek-chat:free",
+        "meta-llama/llama-3.3-70b-instruct:free"
+      ],
+      "byLanguage": {
+        "ja": [
+          "qwen/qwen-2.5-72b-instruct:free",
+          "deepseek/deepseek-chat:free"
+        ]
+      },
+      "finalFallback": "openrouter/free"
+    },
+    "rateLimit": {
+      "requestsPerMinute": 20
+    },
+    "doNotTranslate": [
+      "Acme"
+    ],
+    "brandVoice": {
+      "instructions": "Warm, concise, and confident. Speak directly to the user.",
+      "formality": {
+        "es": "informal",
+        "fr": "formal",
+        "ja": "formal"
+      },
+      "examples": [
+        {
+          "source": "Get started",
+          "target": "Empieza ya",
+          "locale": "es"
+        }
+      ]
+    },
+    "terminology": {
+      "terms": [
+        {
+          "source": "cart",
+          "targets": {
+            "es": "carrito",
+            "fr": "panier"
+          },
+          "enforce": true,
+          "note": "the shopping cart"
+        },
+        {
+          "source": "Dashboard",
+          "target": "Panel"
+        }
+      ],
+      "files": [
+        "glossary.csv"
+      ]
+    }
+  }
+}

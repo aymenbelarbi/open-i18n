@@ -1,0 +1,562 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "version": {
+      "default": 0,
+      "description": "The version number of the schema.",
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "locale": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "Primary source locale code of your content (e.g. 'en', 'en-US', 'pt_BR', or 'pt-rBR'). Must be one of the supported locale codes – either a short ISO-639 language code or a full locale identifier using '-', '_' or Android '-r' notation."
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "List of target locale codes to translate to."
+        },
+        "extraSource": {
+          "description": "Optional extra source locale code used as fallback during translation.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "targets"
+      ],
+      "additionalProperties": false
+    },
+    "buckets": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "ail",
+          "android",
+          "csv",
+          "ejs",
+          "flutter",
+          "html",
+          "json",
+          "json5",
+          "jsonc",
+          "markdown",
+          "markdoc",
+          "mdx",
+          "mjml",
+          "twig",
+          "xcode-strings",
+          "xcode-stringsdict",
+          "xcode-xcstrings",
+          "xcode-xcstrings-v2",
+          "yaml",
+          "yaml-root-key",
+          "properties",
+          "po",
+          "xliff",
+          "xml",
+          "srt",
+          "dato",
+          "compiler",
+          "vtt",
+          "php",
+          "vue-json",
+          "typescript",
+          "txt",
+          "json-dictionary",
+          "csv-per-locale"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "include": {
+            "default": [],
+            "description": "Glob patterns or bucket items (supports ** for recursive matching) to include for this bucket.",
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "Path pattern containing a [locale] placeholder."
+                    },
+                    "delimiter": {
+                      "description": "Delimiter that replaces the [locale] placeholder in the path (default: no delimiter).",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "const": "-"
+                        },
+                        {
+                          "type": "string",
+                          "const": "_"
+                        },
+                        {
+                          "type": "null",
+                          "const": null
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Bucket path item. Either a string path or an object specifying path and delimiter."
+                }
+              ]
+            }
+          },
+          "exclude": {
+            "description": "Glob patterns or bucket items (supports ** for recursive matching) to exclude from this bucket.",
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "Path pattern containing a [locale] placeholder."
+                    },
+                    "delimiter": {
+                      "description": "Delimiter that replaces the [locale] placeholder in the path (default: no delimiter).",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "const": "-"
+                        },
+                        {
+                          "type": "string",
+                          "const": "_"
+                        },
+                        {
+                          "type": "null",
+                          "const": null
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Bucket path item. Either a string path or an object specifying path and delimiter."
+                }
+              ]
+            }
+          },
+          "injectLocale": {
+            "description": "Keys within files where the current locale should be injected or removed.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "keyColumn": {
+            "description": "CSV buckets only: name of the column to use as the unique row identifier. Defaults to the first column in the CSV header.",
+            "type": "string"
+          },
+          "lockedKeys": {
+            "description": "Keys that must remain unchanged and should never be overwritten by translations.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lockedPatterns": {
+            "description": "Regular expression patterns whose matched content should remain locked during translation.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ignoredKeys": {
+            "description": "Keys that should be completely ignored by translation processes.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "preservedKeys": {
+            "description": "Keys that are added to targets using source values as placeholders, but once present, are never overwritten by the CLI.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "localizableKeys": {
+            "description": "Keys whose values should always be sent for translation, even if they would normally be skipped as untranslatable (e.g. pure numbers, URLs, dates). Use this to force-translate values that have custom glossary rules.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "include"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "$schema": {
+      "default": "https://raw.githubusercontent.com/aymenbelarbi/open-i18n/main/i18n.schema.json",
+      "type": "string"
+    },
+    "provider": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": [
+            "openai",
+            "anthropic",
+            "google",
+            "ollama",
+            "openrouter",
+            "mistral"
+          ],
+          "description": "Identifier of the translation provider service."
+        },
+        "model": {
+          "description": "Model name to use for translations. Optional when 'models' chains are configured.",
+          "type": "string"
+        },
+        "prompt": {
+          "description": "Deprecated and optional: the translation prompt is now composed internally from the source/target locales, brand voice, and terminology.",
+          "type": "string"
+        },
+        "baseUrl": {
+          "description": "Custom base URL for the provider API (optional).",
+          "type": "string"
+        },
+        "settings": {
+          "description": "Model-specific settings for translation requests.",
+          "type": "object",
+          "properties": {
+            "temperature": {
+              "description": "Controls randomness in model outputs (0=deterministic, 2=very random). Some models like GPT-5 require temperature=1.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2
+            }
+          },
+          "additionalProperties": false
+        },
+        "models": {
+          "type": "object",
+          "properties": {
+            "default": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Ordered model chain tried first for every target locale."
+            },
+            "byLanguage": {
+              "description": "Per-locale model chain overrides (locale code → ordered model list).",
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "finalFallback": {
+              "description": "Model appended as the last element of every chain (default: 'openrouter/free').",
+              "type": "string"
+            }
+          },
+          "required": [
+            "default"
+          ],
+          "additionalProperties": false,
+          "description": "Per-language model fallback chains."
+        },
+        "rateLimit": {
+          "type": "object",
+          "properties": {
+            "requestsPerMinute": {
+              "description": "Client-side request pacing cap (default: 20).",
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "dailyRequestCap": {
+              "description": "Stop cleanly after this many requests in one run; 0 disables the cap (default: 0).",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "additionalProperties": false,
+          "description": "Client-side rate limiting for free-tier providers."
+        },
+        "batch": {
+          "type": "object",
+          "properties": {
+            "maxKeysPerRequest": {
+              "description": "Maximum keys packed into a single request (default: 40).",
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "maxCharsPerRequest": {
+              "description": "Maximum total source characters packed into a single request (default: 8000).",
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "perModelMaxKeys": {
+              "description": "Per-model overrides for maxKeysPerRequest (model id → cap).",
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "oversizeItemChars": {
+              "description": "A single item at or above this many characters is sent alone in its own request (default: 4000).",
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "additionalProperties": false,
+          "description": "Request batching settings."
+        },
+        "glossary": {
+          "description": "Required term mappings (source term → exact target term) enforced via the prompt.",
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "doNotTranslate": {
+          "description": "Terms that must be copied verbatim into every translation.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "placeholderPatterns": {
+          "description": "Additional regex patterns (as strings) treated as placeholders that must survive translation unchanged.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "apiKeyEnv": {
+          "description": "Environment variable holding the provider API key (default: OPENROUTER_API_KEY for openrouter).",
+          "type": "string"
+        },
+        "brandVoice": {
+          "type": "object",
+          "properties": {
+            "instructions": {
+              "description": "Freeform voice/tone/style guidance applied to every target locale (e.g. 'Warm, concise, confident. Never use exclamation marks.').",
+              "type": "string"
+            },
+            "byLanguage": {
+              "description": "Per-locale voice overrides (locale code → additional guidance), merged on top of 'instructions'.",
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "formality": {
+              "description": "Register to use: a single value for all locales, or a per-locale map. Maps to concrete guidance (e.g. Spanish tú vs usted, German du vs Sie).",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "informal",
+                    "formal",
+                    "neutral"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "type": "string",
+                    "enum": [
+                      "informal",
+                      "formal",
+                      "neutral"
+                    ]
+                  }
+                }
+              ]
+            },
+            "examples": {
+              "description": "Golden translations injected as few-shot examples to anchor the brand voice.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "description": "Source-locale text."
+                  },
+                  "target": {
+                    "type": "string",
+                    "description": "On-brand translation of that text."
+                  },
+                  "locale": {
+                    "description": "Locale this example applies to; omit to apply it to every target locale.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "source",
+                  "target"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "file": {
+              "description": "Path (relative to i18n.json) to a text/markdown voice guide; its contents are appended to 'instructions'.",
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "terminology": {
+          "type": "object",
+          "properties": {
+            "terms": {
+              "description": "Terminology entries, matched against source text per batch.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "description": "Term as it appears in the source locale."
+                  },
+                  "target": {
+                    "description": "Required target term for every locale. Use 'targets' for per-locale terms.",
+                    "type": "string"
+                  },
+                  "targets": {
+                    "description": "Per-locale required target terms (locale code → term).",
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  "caseSensitive": {
+                    "description": "Match the source term case-sensitively (default: false).",
+                    "type": "boolean"
+                  },
+                  "enforce": {
+                    "description": "When true, the required target term is verified in the output and the key is retried on the next model if it is missing. Best for invariant terms (brand/product names, acronyms). Default: false (prompt guidance only).",
+                    "type": "boolean"
+                  },
+                  "note": {
+                    "description": "Disambiguation context passed to the model for this term.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "source"
+                ],
+                "additionalProperties": false,
+                "description": "A single terminology entry."
+              }
+            },
+            "files": {
+              "description": "Paths (relative to i18n.json) to CSV or JSON term files, merged with inline 'terms' (inline entries win on conflict).",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "formatter": {
+      "description": "Code formatter to use for all buckets. Defaults to 'prettier' if not specified and a prettier config is found.",
+      "type": "string",
+      "enum": [
+        "prettier",
+        "biome"
+      ]
+    },
+    "vNext": {
+      "type": "string"
+    },
+    "dev": {
+      "type": "object",
+      "properties": {
+        "usePseudotranslator": {
+          "description": "Use pseudotranslator instead of real translation provider. Useful for testing i18n without API calls.",
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Development-specific settings."
+    },
+    "engineId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "version",
+    "locale",
+    "buckets",
+    "$schema"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,17 @@
+{
+  "version": "1.10",
+  "locale": {
+    "source": "en",
+    "targets": [
+      "es"
+    ]
+  },
+  "buckets": {
+    "xcode-strings": {
+      "include": [
+        "./[locale]/example.strings"
+      ]
+    }
+  },
+  "$schema": "https://raw.githubusercontent.com/aymenbelarbi/open-i18n/main/i18n.schema.json"
+}

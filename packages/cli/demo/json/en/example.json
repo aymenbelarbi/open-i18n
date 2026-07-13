@@ -1,0 +1,34 @@
+{
+  "title": "Hello, world!",
+  "description": "A simple demo app",
+  "version": "1.0.0",
+  "support_email": "support@example.com",
+  "homepage": "https://example.com",
+  "deprecated": null,
+  "empty": "",
+  "emoji": "🚀",
+  "author": {
+    "name": "John Doe"
+  },
+  "contributors": [{ "name": "Alice" }, { "name": "Bob" }],
+  "messages": ["Welcome to MyApp", "Hello, world!"],
+  "config": {
+    "theme": {
+      "primary": "Blue theme"
+    }
+  },
+  "mixed_array": [
+    "Mixed content here",
+    42,
+    true,
+    {
+      "nested_message": "Nested text"
+    }
+  ],
+  "locked_key_1": "This value is locked and should not be changed",
+  "ignored_key_1": "This value is ignored and should not appear in target locales",
+  "preserved_key_1": "this value is preserved and should not be overwritten",
+  "legal": {
+    "preserved_nested": "this value is preserved and should not be overwritten"
+  }
+}

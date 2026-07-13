@@ -1,0 +1,17 @@
+{
+  "version": "1.10",
+  "locale": {
+    "source": "en",
+    "targets": [
+      "es"
+    ]
+  },
+  "buckets": {
+    "xliff": {
+      "include": [
+        "./[locale]/example.xliff"
+      ]
+    }
+  },
+  "$schema": "https://raw.githubusercontent.com/aymenbelarbi/open-i18n/main/i18n.schema.json"
+}

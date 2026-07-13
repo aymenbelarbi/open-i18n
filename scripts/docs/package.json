@@ -1,0 +1,32 @@
+{
+  "name": "docs",
+  "version": "1.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate-cli-docs": "tsx ./src/generate-cli-docs.ts",
+    "generate-config-docs": "tsx ./src/generate-config-docs.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:ui": "vitest --ui",
+    "test:coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@octokit/rest": "20.1.2",
+    "@types/mdast": "4.0.4",
+    "@types/node": "24.0.10",
+    "@vitest/ui": "3.2.6",
+    "commander": "12.0.0",
+    "remark-stringify": "11.0.0",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3",
+    "unified": "11.0.5",
+    "vitest": "3.2.6",
+    "@open-i18n/spec": "workspace:*"
+  },
+  "dependencies": {
+    "prettier": "3.6.2",
+    "zod": "3.25.76",
+    "zod-to-json-schema": "3.25.0"
+  }
+}

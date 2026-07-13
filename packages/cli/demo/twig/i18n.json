@@ -1,0 +1,13 @@
+{
+  "version": "1.10",
+  "locale": {
+    "source": "en",
+    "targets": ["es", "ru"]
+  },
+  "buckets": {
+    "twig": {
+      "include": ["./[locale]/*.twig"]
+    }
+  },
+  "$schema": "https://raw.githubusercontent.com/aymenbelarbi/open-i18n/main/i18n.schema.json"
+}
