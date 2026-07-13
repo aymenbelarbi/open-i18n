@@ -288,12 +288,12 @@ The package isn't on npm, so CI checks out and builds the tool, then runs it aga
     path: .open-i18n
 - uses: pnpm/action-setup@v4
 - run: cd .open-i18n && pnpm install && pnpm turbo build --filter=open-i18n
-- run: node .open-i18n/packages/cli/bin/cli.mjs i18n --frozen
+- run: node .open-i18n/packages/cli/bin/cli.mjs run --frozen
   env:
     OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
 ```
 
-`i18n --frozen` needs no API key when nothing changed; the key is only used if it has to verify translatable deltas. To let CI translate and commit/PR the result, run `open-i18n ci --pull-request` the same way.
+`run --frozen` needs no API key when nothing changed; the key is only used if it has to verify translatable deltas. To let CI translate and commit/PR the result, run `open-i18n ci --pull-request` the same way.
 
 ## Contributing
 

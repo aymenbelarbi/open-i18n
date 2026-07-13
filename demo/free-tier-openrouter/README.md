@@ -49,7 +49,7 @@ After a real run, verify in each target file:
 - [ ] `checkout` (from `glossary.csv`) is enforced: `pago` (es) / `paiement` (fr)
 - [ ] the per-locale summary line prints, e.g. `es: N/N translated`
 - [ ] Re-running immediately reports everything as cached / no changes
-- [ ] `node ../../packages/cli/bin/cli.mjs i18n --frozen` exits green
+- [ ] `node ../../packages/cli/bin/cli.mjs run --frozen` exits green
 
 ## Automated live check
 

@@ -12,7 +12,7 @@ How Open-i18n turns a source resource file into on-brand translations, and where
 i18n.json + source files
       │
       ▼
- loaders/ ──────────► delta (utils/delta.ts) ──────────► localizer/processor
+ loaders/ ──────────► delta (utils/delta.ts) ──────────► localizer/
  (parse each format   (skip keys whose source              (translate the changed
   into a flat map)     checksum is unchanged)               keys for each locale)
                                                                    │
@@ -22,21 +22,19 @@ i18n.json + source files
 ```
 
 - **Loaders** (`src/cli/loaders/**`) parse each supported format (JSON, YAML, Markdown, Android XML, PO, …) into a flat key→string map and write it back. Untouched by the free-tier work.
-- **Delta** (`src/cli/utils/delta.ts`) keeps `i18n.lock`, a checksum per source key. Only keys whose source text changed (or are missing/extra in a target) are sent for translation. Because the checksum covers *source text only*, changing `provider` settings (voice/terminology) does not re-translate existing keys — use `run --force`.
-- **Translation** happens through one of two entry points that both resolve down to the same engine:
-  - `run` command → `localizer/index.ts` (`createLocalizer`)
-  - `i18n` command → `processor/index.ts` (`createProcessor`)
+- **Delta** (`src/cli/utils/delta.ts`) keeps `i18n.lock`, a checksum per source key. Only keys whose source text changed (or are missing/extra in a target) are sent for translation. Because the checksum covers _source text only_, changing `provider` settings (voice/terminology) does not re-translate existing keys — use `run --force`.
+- **Translation** happens through the `run` command, which resolves down to the engine via `localizer/index.ts` (`createLocalizer`):
 
 ## Provider selection
 
-`createLocalizer` / `createProcessor` choose an implementation from the `provider` node:
+`createLocalizer` chooses an implementation from the `provider` node:
 
-| Config | Implementation |
-| --- | --- |
-| none (default) | free-tier engine with the built-in OpenRouter preset (`localizer/free-tier/preset.ts`) |
-| `id: "openrouter"` **with** `models` | free-tier engine (`localizer/free-tier/`) |
-| single `model` (`openai`/`anthropic`/…/`openrouter`) | single-model path (`localizer/explicit.ts`, `processor/basic.ts`) |
-| `dev.usePseudotranslator` / `--pseudo` | pseudo localizer (no network) |
+| Config                                               | Implementation                                                                         |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| none (default)                                       | free-tier engine with the built-in OpenRouter preset (`localizer/free-tier/preset.ts`) |
+| `id: "openrouter"` **with** `models`                 | free-tier engine (`localizer/free-tier/`)                                              |
+| single `model` (`openai`/`anthropic`/…/`openrouter`) | single-model path (`localizer/explicit.ts`)                                            |
+| `dev.usePseudotranslator` / `--pseudo`               | pseudo localizer (no network)                                                          |
 
 Before the engine sees the provider, `resolveProviderResources` (`localizer/free-tier/terminology-files.ts`) inlines any external termbase/voice files (relative to `i18n.json`).
 
@@ -46,10 +44,10 @@ Before the engine sees the provider, `resolveProviderResources` (`localizer/free
 
 1. **Chain resolution** (`chain.ts`) — `resolveChain(models, locale)` returns the ordered model list for the locale: `byLanguage[locale]` (exact, then base language) or `default`, with `finalFallback` (`openrouter/free`) appended and duplicates removed.
 2. **Batching** (`batching.ts`) — `packItems` groups keys into requests under `maxKeysPerRequest` / `maxCharsPerRequest`; an oversized single item is sent alone. The per-batch key cap is the tightest `perModelMaxKeys` across the chain, since one batch travels the whole chain.
-3. **Rate limiting** (`rate-limiter.ts`) — a sliding-window limiter gates every call *before* it is made (on the free tier, failed calls still burn daily quota). An optional `dailyRequestCap` stops the run cleanly.
+3. **Rate limiting** (`rate-limiter.ts`) — a sliding-window limiter gates every call _before_ it is made (on the free tier, failed calls still burn daily quota). An optional `dailyRequestCap` stops the run cleanly.
 4. **Prompt composition** (`messages.ts` + `terminology.ts` + `brand-voice.ts`) — see below.
 5. **Model call** (`generateText` via the OpenRouter AI-SDK provider), with error classification (`errors.ts`) deciding retry-same / advance-chain / fatal.
-6. **Acceptance** — each returned key is validated; rejects are *carried* to the next model.
+6. **Acceptance** — each returned key is validated; rejects are _carried_ to the next model.
 
 ### Reject-and-carry (the reliability core)
 
@@ -62,11 +60,11 @@ A failure at either step rejects that key for this model and re-queues it for th
 
 ### Brand voice & terminology
 
-- **Terms** are collected from `glossary` (advisory), `terminology.terms`, `terminology.files`, and `doNotTranslate` (enforced verbatim) into one normalized list (`collectTerms`). Per batch, `selectRelevantTerms` returns only the terms whose source appears — capped and **enforced-first** for the prompt, while the *full* enforced set is always returned for verification so the cap can't weaken enforcement.
+- **Terms** are collected from `glossary` (advisory), `terminology.terms`, `terminology.files`, and `doNotTranslate` (enforced verbatim) into one normalized list (`collectTerms`). Per batch, `selectRelevantTerms` returns only the terms whose source appears — capped and **enforced-first** for the prompt, while the _full_ enforced set is always returned for verification so the cap can't weaken enforcement.
 - **Voice** (`brand-voice.ts`) resolves `instructions` + per-locale `byLanguage` + a `formality` register (mapped to target-language-generic guidance). `examples` become few-shot pairs.
 - `messages.ts` layers these into one system prompt: base instruction → voice/formality → relevant terminology → placeholder & JSON-only rules, plus the golden-example few-shots.
 
-The single-model path (`explicit.ts` / `basic.ts`) uses the **same** `buildMessages`, so voice and terminology apply there too — but with no chain to retry, an enforced-term miss is *warned* rather than carried.
+The single-model path (`explicit.ts` / `basic.ts`) uses the **same** `buildMessages`, so voice and terminology apply there too — but with no chain to retry, an enforced-term miss is _warned_ rather than carried.
 
 ## Config & schema
 
