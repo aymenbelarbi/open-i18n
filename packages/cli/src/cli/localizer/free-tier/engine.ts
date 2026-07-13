@@ -5,7 +5,7 @@ import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import chalk from "chalk";
 import { I18nConfig } from "@open-i18n/spec";
 import { extractLocalizedData } from "../../utils/model-response";
-import { packItems, BatchItem, DEFAULT_PACK_OPTIONS } from "./batching";
+import { packItems, BatchItem, Batch, DEFAULT_PACK_OPTIONS } from "./batching";
 import {
   createRateLimiter,
   DailyCapExceededError,
@@ -21,7 +21,12 @@ import {
   checkTerms,
   ResolvedTerm,
 } from "./terminology";
-import { resolveBrandVoice, resolveStyleExamples } from "./brand-voice";
+import {
+  resolveBrandVoice,
+  resolveStyleExamples,
+  ResolvedVoice,
+  StyleExample,
+} from "./brand-voice";
 
 // Cap the terminology injected into any single prompt, protecting the free
 // model's limited attention/context on batches that touch many terms.
@@ -119,6 +124,284 @@ const defaultSleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
+ * Decide whether a model's candidate for a key should be accepted, skipped
+ * (the model didn't produce it, or produced a non-string for a string source —
+ * it stays pending for the next model), or rejected (broken placeholder or
+ * missing enforced term — it is carried to the next model with a reason).
+ */
+type CandidateVerdict =
+  | { kind: "accept" }
+  | { kind: "skip" }
+  | { kind: "reject"; reason: RejectReason; detail: string };
+
+function classifyCandidate(args: {
+  sourceValue: any;
+  candidate: any;
+  provider: FreeTierProvider;
+  enforcedTerms: ResolvedTerm[];
+}): CandidateVerdict {
+  const { sourceValue, candidate, provider, enforcedTerms } = args;
+
+  if (candidate === undefined) {
+    return { kind: "skip" };
+  }
+  if (typeof sourceValue === "string") {
+    if (typeof candidate !== "string") {
+      return { kind: "skip" };
+    }
+    const broken = checkPlaceholders(
+      sourceValue,
+      candidate,
+      provider.placeholderPatterns ?? [],
+    );
+    if (broken.length > 0) {
+      return {
+        kind: "reject",
+        reason: "placeholder",
+        detail: broken.join(", "),
+      };
+    }
+    if (enforcedTerms.length > 0) {
+      const termViolations = checkTerms(sourceValue, candidate, enforcedTerms);
+      if (termViolations.length > 0) {
+        return {
+          kind: "reject",
+          reason: "term-enforcement",
+          detail: termViolations.join(", "),
+        };
+      }
+    }
+  }
+  return { kind: "accept" };
+}
+
+type TranslateBatchArgs = {
+  batch: Batch;
+  chain: string[];
+  provider: FreeTierProvider;
+  allTerms: ResolvedTerm[];
+  voice: ResolvedVoice;
+  styleExamples: StyleExample[];
+  maxTermsPerBatch: number;
+  callModel: CallModelFn;
+  limiter: RateLimiter;
+  sleep: (ms: number) => Promise<void>;
+  maxRetriesPerModel: number;
+  log: (message: string) => void;
+  input: EngineInput;
+};
+
+type TranslateBatchResult = {
+  batchOut: Record<string, any>;
+  rejectReason: Map<string, RejectReason>;
+  batchSource: Record<string, any>;
+  dailyCapExceeded: boolean;
+};
+
+/**
+ * Walk one batch down the model chain: pace each call, retry transient errors
+ * on the same model, advance the chain on fatal/format failures, and validate
+ * every returned key. Keys a model omits or rejects are carried to the next
+ * model; keys no model satisfies are left pending (recorded as "omitted" by
+ * the caller). Returns the translated subset plus per-key reject reasons.
+ */
+async function translateBatch(
+  args: TranslateBatchArgs,
+): Promise<TranslateBatchResult> {
+  const {
+    batch,
+    chain,
+    provider,
+    allTerms,
+    voice,
+    styleExamples,
+    maxTermsPerBatch,
+    callModel,
+    limiter,
+    sleep,
+    maxRetriesPerModel,
+    log,
+    input,
+  } = args;
+
+  const pending = new Map<string, any>(
+    batch.items.map((item) => [item.key, input.processableData[item.key]]),
+  );
+  const batchSource = Object.fromEntries(pending);
+  const batchOut: Record<string, any> = {};
+  const rejectReason = new Map<string, RejectReason>();
+
+  // Terms whose source appears anywhere in this batch, resolved for locale.
+  // `injected` is capped (enforced-first) for the prompt; `enforced` is the
+  // full matched enforced set, so the cap never weakens verification.
+  const selection = selectRelevantTerms(
+    [...pending.values()].map(itemText),
+    allTerms,
+    input.targetLocale,
+    { max: maxTermsPerBatch },
+  );
+  const relevantTerms: ResolvedTerm[] = selection.injected;
+  const enforcedTerms = selection.enforced;
+  if (selection.truncated > 0) {
+    log(
+      `Batch matched more terms than the ${maxTermsPerBatch}-term prompt cap; ${selection.truncated} advisory term(s) omitted from this request (enforced terms are still verified).`,
+    );
+  }
+
+  try {
+    for (const modelId of chain) {
+      if (pending.size === 0) {
+        break;
+      }
+
+      const hints = Object.fromEntries(
+        Object.entries(input.hints ?? {}).filter(([key]) => pending.has(key)),
+      );
+      const messages = buildMessages({
+        sourceLocale: input.sourceLocale,
+        targetLocale: input.targetLocale,
+        data: Object.fromEntries(
+          [...pending.entries()].map(([k, v]) => [k, itemText(v)]),
+        ),
+        terms: relevantTerms,
+        voice,
+        styleExamples,
+        hints,
+      });
+
+      let responseText: string | undefined;
+      for (let attempt = 0; attempt <= maxRetriesPerModel; attempt++) {
+        await limiter.acquire();
+        if (process.env.OPEN_I18N_DEBUG === "1") {
+          // Request-pacing audit trail: timestamps let users verify the
+          // per-minute cap is respected (doc: free-tier verification).
+          log(
+            `[free-tier] ${new Date().toISOString()} request#${limiter.requestCount()} model=${modelId} keys=${pending.size} target=${input.targetLocale}`,
+          );
+        }
+        try {
+          responseText = await callModel(modelId, messages);
+          break;
+        } catch (error) {
+          const classified = classifyError(error);
+          if (classified.action === "fatal") {
+            throw new Error(classified.reason);
+          }
+          if (classified.action === "advance-chain") {
+            log(`Skipping model ${modelId}: ${classified.reason}`);
+            responseText = undefined;
+            break;
+          }
+          // retry-same
+          if (attempt < maxRetriesPerModel) {
+            await sleep(backoffMs(attempt));
+          } else {
+            log(
+              `Model ${modelId} still failing after ${
+                maxRetriesPerModel + 1
+              } attempts (${classified.reason}); advancing chain.`,
+            );
+            responseText = undefined;
+          }
+        }
+      }
+
+      if (responseText === undefined) {
+        continue;
+      }
+
+      let parsed: Record<string, any>;
+      try {
+        parsed = extractLocalizedData(responseText);
+      } catch (error) {
+        // The model ignored the JSON format; it will likely do it again,
+        // so advance the chain instead of retrying the same model.
+        log(`Model ${modelId} returned unparseable output; advancing chain.`);
+        continue;
+      }
+
+      for (const [key, sourceValue] of [...pending.entries()]) {
+        const candidate = parsed[key];
+        const verdict = classifyCandidate({
+          sourceValue,
+          candidate,
+          provider,
+          enforcedTerms,
+        });
+        if (verdict.kind === "skip") {
+          continue;
+        }
+        if (verdict.kind === "accept") {
+          batchOut[key] = candidate;
+          pending.delete(key);
+          rejectReason.delete(key);
+          continue;
+        }
+        // rejected: carry the key to the next model in the chain.
+        log(
+          `Model ${modelId} ${
+            verdict.reason === "placeholder"
+              ? `broke placeholder(s) ${verdict.detail}`
+              : `missed required term(s) ${verdict.detail}`
+          } in "${key}"; carrying key to next model.`,
+        );
+        rejectReason.set(key, verdict.reason);
+      }
+    }
+  } catch (error) {
+    if (error instanceof DailyCapExceededError) {
+      log(error.message);
+      return { batchOut, rejectReason, batchSource, dailyCapExceeded: true };
+    }
+    throw error;
+  }
+
+  // Any key still pending after the whole chain: a model returned it but it
+  // was rejected → keep that reason; a model never produced it → "omitted".
+  for (const key of pending.keys()) {
+    if (!rejectReason.has(key)) {
+      rejectReason.set(key, "omitted");
+    }
+  }
+
+  return { batchOut, rejectReason, batchSource, dailyCapExceeded: false };
+}
+
+/** Log the per-locale rollup of translated vs. untranslated (with reasons). */
+function buildRejectSummary(args: {
+  targetLocale: string;
+  translated: number;
+  totalKeys: number;
+  rejectReason: Map<string, RejectReason>;
+  log: (message: string) => void;
+}): void {
+  const { targetLocale, translated, totalKeys, rejectReason, log } = args;
+
+  if (translated >= totalKeys) {
+    log(`${targetLocale}: ${translated}/${totalKeys} translated.`);
+    return;
+  }
+
+  const counts: Record<RejectReason, number> = {
+    placeholder: 0,
+    "term-enforcement": 0,
+    omitted: 0,
+  };
+  for (const reason of rejectReason.values()) {
+    counts[reason]++;
+  }
+  const breakdown = (Object.keys(counts) as RejectReason[])
+    .filter((r) => counts[r] > 0)
+    .map((r) => `${r}: ${counts[r]}`)
+    .join(", ");
+  log(
+    `${targetLocale}: ${translated}/${totalKeys} translated; ${
+      totalKeys - translated
+    } untranslated (${breakdown}). The next run retries them.`,
+  );
+}
+
+/**
  * Translate one file's delta-filtered keys into one target locale by walking
  * a per-locale model chain under a shared rate limiter. Keys a model omits,
  * or whose placeholders it breaks, are carried to the next model in the
@@ -187,195 +470,46 @@ export function createFreeTierEngine(
     const totalKeys = entries.length;
 
     for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
-      const batch = batches[batchIndex];
-      const pending = new Map<string, any>(
-        batch.items.map((item) => [item.key, input.processableData[item.key]]),
-      );
-      const batchSource = Object.fromEntries(pending);
-      const batchOut: Record<string, any> = {};
-
-      // Terms whose source appears anywhere in this batch, resolved for locale.
-      // `injected` is capped (enforced-first) for the prompt; `enforced` is the
-      // full matched enforced set, so the cap never weakens verification.
-      const selection = selectRelevantTerms(
-        [...pending.values()].map(itemText),
+      const result = await translateBatch({
+        batch: batches[batchIndex],
+        chain,
+        provider,
         allTerms,
-        input.targetLocale,
-        { max: maxTermsPerBatch },
-      );
-      const relevantTerms: ResolvedTerm[] = selection.injected;
-      const enforcedTerms = selection.enforced;
-      if (selection.truncated > 0) {
-        log(
-          `Batch matched more terms than the ${maxTermsPerBatch}-term prompt cap; ${selection.truncated} advisory term(s) omitted from this request (enforced terms are still verified).`,
-        );
+        voice,
+        styleExamples,
+        maxTermsPerBatch,
+        callModel,
+        limiter,
+        sleep,
+        maxRetriesPerModel,
+        log,
+        input,
+      });
+
+      Object.assign(out, result.batchOut);
+      for (const [key, reason] of result.rejectReason) {
+        rejectReason.set(key, reason);
       }
 
-      try {
-        for (const modelId of chain) {
-          if (pending.size === 0) {
-            break;
-          }
-
-          const hints = Object.fromEntries(
-            Object.entries(input.hints ?? {}).filter(([key]) =>
-              pending.has(key),
-            ),
-          );
-          const messages = buildMessages({
-            sourceLocale: input.sourceLocale,
-            targetLocale: input.targetLocale,
-            data: Object.fromEntries(
-              [...pending.entries()].map(([k, v]) => [k, itemText(v)]),
-            ),
-            terms: relevantTerms,
-            voice,
-            styleExamples,
-            hints,
-          });
-
-          let responseText: string | undefined;
-          for (let attempt = 0; attempt <= maxRetriesPerModel; attempt++) {
-            await limiter.acquire();
-            if (process.env.OPEN_I18N_DEBUG === "1") {
-              // Request-pacing audit trail: timestamps let users verify the
-              // per-minute cap is respected (doc: free-tier verification).
-              log(
-                `[free-tier] ${new Date().toISOString()} request#${limiter.requestCount()} model=${modelId} keys=${pending.size} target=${input.targetLocale}`,
-              );
-            }
-            try {
-              responseText = await callModel(modelId, messages);
-              break;
-            } catch (error) {
-              const classified = classifyError(error);
-              if (classified.action === "fatal") {
-                throw new Error(classified.reason);
-              }
-              if (classified.action === "advance-chain") {
-                log(`Skipping model ${modelId}: ${classified.reason}`);
-                responseText = undefined;
-                break;
-              }
-              // retry-same
-              if (attempt < maxRetriesPerModel) {
-                await sleep(backoffMs(attempt));
-              } else {
-                log(
-                  `Model ${modelId} still failing after ${
-                    maxRetriesPerModel + 1
-                  } attempts (${classified.reason}); advancing chain.`,
-                );
-                responseText = undefined;
-              }
-            }
-          }
-
-          if (responseText === undefined) {
-            continue;
-          }
-
-          let parsed: Record<string, any>;
-          try {
-            parsed = extractLocalizedData(responseText);
-          } catch (error) {
-            // The model ignored the JSON format; it will likely do it again,
-            // so advance the chain instead of retrying the same model.
-            log(
-              `Model ${modelId} returned unparseable output; advancing chain.`,
-            );
-            continue;
-          }
-
-          for (const [key, sourceValue] of [...pending.entries()]) {
-            const candidate = parsed[key];
-            if (candidate === undefined) {
-              continue;
-            }
-            if (typeof sourceValue === "string") {
-              if (typeof candidate !== "string") {
-                continue;
-              }
-              const broken = checkPlaceholders(
-                sourceValue,
-                candidate,
-                provider.placeholderPatterns ?? [],
-              );
-              if (broken.length > 0) {
-                log(
-                  `Model ${modelId} broke placeholder(s) ${broken.join(", ")} in "${key}"; carrying key to next model.`,
-                );
-                rejectReason.set(key, "placeholder");
-                continue;
-              }
-              if (enforcedTerms.length > 0) {
-                const termViolations = checkTerms(
-                  sourceValue,
-                  candidate,
-                  enforcedTerms,
-                );
-                if (termViolations.length > 0) {
-                  log(
-                    `Model ${modelId} missed required term(s) ${termViolations.join(", ")} in "${key}"; carrying key to next model.`,
-                  );
-                  rejectReason.set(key, "term-enforcement");
-                  continue;
-                }
-              }
-            }
-            batchOut[key] = candidate;
-            pending.delete(key);
-            rejectReason.delete(key);
-          }
-        }
-      } catch (error) {
-        if (error instanceof DailyCapExceededError) {
-          log(error.message);
-          Object.assign(out, batchOut);
-          return out;
-        }
-        throw error;
+      // A daily cap stops the whole run cleanly; return what we have so far.
+      if (result.dailyCapExceeded) {
+        return out;
       }
 
-      // Any key still pending after the whole chain: record why (a model
-      // returned it but it was rejected → keep that reason; a model never
-      // produced it → "omitted").
-      for (const key of pending.keys()) {
-        if (!rejectReason.has(key)) {
-          rejectReason.set(key, "omitted");
-        }
-      }
-
-      Object.assign(out, batchOut);
       onProgress?.(
         Math.round(((batchIndex + 1) / batches.length) * 100),
-        batchSource,
-        batchOut,
+        result.batchSource,
+        result.batchOut,
       );
     }
 
-    const translated = Object.keys(out).length;
-    if (translated < totalKeys) {
-      const counts: Record<RejectReason, number> = {
-        placeholder: 0,
-        "term-enforcement": 0,
-        omitted: 0,
-      };
-      for (const reason of rejectReason.values()) {
-        counts[reason]++;
-      }
-      const breakdown = (Object.keys(counts) as RejectReason[])
-        .filter((r) => counts[r] > 0)
-        .map((r) => `${r}: ${counts[r]}`)
-        .join(", ");
-      log(
-        `${input.targetLocale}: ${translated}/${totalKeys} translated; ${
-          totalKeys - translated
-        } untranslated (${breakdown}). The next run retries them.`,
-      );
-    } else {
-      log(`${input.targetLocale}: ${translated}/${totalKeys} translated.`);
-    }
+    buildRejectSummary({
+      targetLocale: input.targetLocale,
+      translated: Object.keys(out).length,
+      totalKeys,
+      rejectReason,
+      log,
+    });
 
     return out;
   };

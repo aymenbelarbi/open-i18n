@@ -7,7 +7,6 @@ import { vice } from "gradient-string";
 
 import initCmd from "./cmd/init";
 import showCmd from "./cmd/show";
-import i18nCmd from "./cmd/i18n";
 import lockfileCmd from "./cmd/lockfile";
 import cleanupCmd from "./cmd/cleanup";
 import ciCmd from "./cmd/ci";
@@ -18,7 +17,9 @@ import purgeCmd from "./cmd/purge";
 
 export default new InteractiveCommand()
   .name("open-i18n")
-  .description("Open-i18n CLI — translate resource files with free OpenRouter models")
+  .description(
+    "Open-i18n CLI — translate resource files with free OpenRouter models",
+  )
   .helpOption("-h, --help", "Show help")
   .addHelpText(
     "beforeAll",
@@ -42,7 +43,6 @@ https://github.com/aymenbelarbi/open-i18n
     "-y, --no-interactive",
     "Run every command in non-interactive mode (no prompts); required when scripting",
   ) // all interactive commands above
-  .addCommand(i18nCmd)
   .addCommand(showCmd)
   .addCommand(lockfileCmd)
   .addCommand(cleanupCmd)

@@ -252,18 +252,16 @@ JSON, JSONC, YAML, Markdown, MDX, Markdoc, Android XML, iOS `.strings` / `.strin
 
 ## Commands
 
-| Command         | What it does                                                                    |
-| --------------- | ------------------------------------------------------------------------------- |
-| `init`          | Scaffold `i18n.json`; `--provider openrouter-free` writes the preset explicitly |
-| `run`           | Translate changed strings (parallel, watch mode, `--pseudo` for testing)        |
-| `i18n`          | Legacy sequential pipeline (same delta engine; prefer `run`)                    |
-| `i18n --frozen` | CI check: fail if translations are out of sync with source                      |
-| `status`        | Report missing/updated keys and word counts per locale                          |
-| `show`          | Print resolved config, files, locked/ignored keys                               |
-| `ci`            | Run localization in CI and commit/PR the result (`--pull-request`)              |
-| `lockfile`      | Regenerate `i18n.lock` checksums                                                |
-| `cleanup`       | Remove keys from target files that no longer exist in the source                |
-| `purge`         | Delete all translations for the configured targets                              |
+| Command    | What it does                                                                                                                                              |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `init`     | Scaffold `i18n.json`; `--provider openrouter-free` writes the preset explicitly                                                                           |
+| `run`      | Translate changed strings (parallel, watch mode, `--pseudo` for testing); `--frozen` is a CI check that fails if translations are out of sync with source |
+| `status`   | Report missing/updated keys and word counts per locale                                                                                                    |
+| `show`     | Print resolved config, files, locked/ignored keys                                                                                                         |
+| `ci`       | Run localization in CI and commit/PR the result (`--pull-request`)                                                                                        |
+| `lockfile` | Regenerate `i18n.lock` checksums                                                                                                                          |
+| `cleanup`  | Remove keys from target files that no longer exist in the source                                                                                          |
+| `purge`    | Delete all translations for the configured targets                                                                                                        |
 
 ## Framework integration
 

@@ -6,7 +6,6 @@ import {
   escapeShellArg,
   IIntegrationFlowOptions,
 } from "./_base";
-import i18nCmd from "../../i18n";
 import runCmd from "../../run";
 
 export class InBranchFlow extends IntegrationFlow {
@@ -20,7 +19,7 @@ export class InBranchFlow extends IntegrationFlow {
 
   async run(options: IIntegrationFlowOptions) {
     this.ora.start("Running localization");
-    await this.runLocalization(options.parallel);
+    await this.runLocalization();
     this.ora.succeed("Done running localization");
 
     execSync(`rm -f i18n.cache`, { stdio: "inherit" }); // do not commit cache file if it exists
@@ -67,13 +66,9 @@ export class InBranchFlow extends IntegrationFlow {
     );
   }
 
-  private async runLocalization(isParallel?: boolean) {
+  private async runLocalization() {
     try {
-      if (!isParallel) {
-        await i18nCmd.exitOverride().parseAsync([], { from: "user" });
-      } else {
-        await runCmd.exitOverride().parseAsync([], { from: "user" });
-      }
+      await runCmd.exitOverride().parseAsync([], { from: "user" });
     } catch (err: any) {
       if (err.code === "commander.helpDisplayed") return;
       throw err;

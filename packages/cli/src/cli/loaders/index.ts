@@ -75,7 +75,6 @@ function encodeKeys(keys: string[]): string[] {
  * Automatically adds "*\/" prefix if pattern doesn't contain "/" and doesn't start with "*\/"
  * This allows users to write "id" instead of "*\/id"
  */
-
 function normalizeCsvPatterns(patterns: string[]): string[] {
   return patterns.map((pattern) => {
     if (pattern.includes("/") || pattern.startsWith("*/")) {
@@ -95,545 +94,427 @@ export default function createBucketLoader(
   preservedKeys?: string[],
   localizableKeys?: string[],
 ): ILoader<void, Record<string, any>> {
-  switch (bucketType) {
-    default:
-      throw new Error(`Unsupported bucket type: ${bucketType}`);
-    case "ail":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createAilLoader(),
-        createEnsureKeyOrderLoader(),
-        createFlatLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "android":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createAndroidLoader(),
-        createEnsureKeyOrderLoader(),
-        createFlatLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "csv":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createCsvLoader({ keyColumn: options.keyColumn }),
-        createEnsureKeyOrderLoader(),
-        createFlatLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "csv-per-locale":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createCsvPerLocaleLoader(),
-        createEnsureKeyOrderLoader(),
-        createFlatLoader(),
-        createLockedKeysLoader(normalizeCsvPatterns(lockedKeys || [])),
-        createIgnoredKeysLoader(normalizeCsvPatterns(ignoredKeys || [])),
-        createPreservedKeysLoader(normalizeCsvPatterns(preservedKeys || [])),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          normalizeCsvPatterns(localizableKeys || []),
-        ),
-      );
-    case "html":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createFormatterLoader(options.formatter, "html", bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createHtmlLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "ejs":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createEjsLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "json":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createFormatterLoader(options.formatter, "json", bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createJsonLoader(),
-        createEnsureKeyOrderLoader(),
-        createFlatLoader(),
-        createInjectLocaleLoader(options.injectLocale),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "json5":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createJson5Loader(),
-        createEnsureKeyOrderLoader(),
-        createFlatLoader(),
-        createInjectLocaleLoader(options.injectLocale),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "jsonc":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createJsoncLoader(),
-        createEnsureKeyOrderLoader(),
-        createFlatLoader(),
-        createInjectLocaleLoader(options.injectLocale),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "markdown":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createFormatterLoader(options.formatter, "markdown", bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createMarkdownLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "markdoc":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createMarkdocLoader(),
-        createFlatLoader(),
-        createEnsureKeyOrderLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "mdx":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createFormatterLoader(options.formatter, "mdx", bucketPathPattern),
-        createMdxCodePlaceholderLoader(),
-        createLockedPatternsLoader(lockedPatterns),
-        createMdxFrontmatterSplitLoader(),
-        createMdxSectionsSplit2Loader(),
-        createLocalizableMdxDocumentLoader(),
-        createFlatLoader(),
-        createEnsureKeyOrderLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "mjml":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createFormatterLoader(options.formatter, "html", bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createMjmlLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "po":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createPoLoader(),
-        createFlatLoader(),
-        createEnsureKeyOrderLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createVariableLoader({ type: "python" }),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "properties":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createPropertiesLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "xcode-strings":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createXcodeStringsLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "xcode-stringsdict":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createXcodeStringsdictLoader(),
-        createFlatLoader(),
-        createEnsureKeyOrderLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "xcode-xcstrings":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createPlutilJsonTextLoader(),
-        createLockedPatternsLoader(lockedPatterns),
-        createJsonLoader(),
-        createXcodeXcstringsLoader(options.defaultLocale),
-        createFlatLoader(),
-        createEnsureKeyOrderLoader(),
-        createLockedKeysLoader(encodeKeys(lockedKeys || [])),
-        createIgnoredKeysLoader(encodeKeys(ignoredKeys || [])),
-        createPreservedKeysLoader(encodeKeys(preservedKeys || [])),
-        createSyncLoader(),
-        createVariableLoader({ type: "ieee" }),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          encodeKeys(localizableKeys || []),
-        ),
-      );
-    case "xcode-xcstrings-v2":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createPlutilJsonTextLoader(),
-        createLockedPatternsLoader(lockedPatterns),
-        createJsonLoader(),
-        createXcodeXcstringsV2Loader(options.defaultLocale),
-        createFlatLoader(),
-        createEnsureKeyOrderLoader(),
-        createLockedKeysLoader(encodeKeys(lockedKeys || [])),
-        createIgnoredKeysLoader(encodeKeys(ignoredKeys || [])),
-        createPreservedKeysLoader(encodeKeys(preservedKeys || [])),
-        createSyncLoader(),
-        createVariableLoader({ type: "ieee" }),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          encodeKeys(localizableKeys || []),
-        ),
-      );
-    case "yaml":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createFormatterLoader(options.formatter, "yaml", bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createYamlLoader(),
-        createFlatLoader(),
-        createEnsureKeyOrderLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "yaml-root-key":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createFormatterLoader(options.formatter, "yaml", bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createYamlLoader(),
-        createRootKeyLoader(true),
-        createFlatLoader(),
-        createEnsureKeyOrderLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "flutter":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createFormatterLoader(options.formatter, "json", bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createJsonLoader(),
-        createEnsureKeyOrderLoader(),
-        createFlutterLoader(),
-        createFlatLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "xliff":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createXliffLoader(),
-        createFlatLoader(),
-        createEnsureKeyOrderLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "xml":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createXmlLoader(),
-        createFlatLoader(),
-        createEnsureKeyOrderLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "srt":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createSrtLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "dato":
-      return composeLoaders(
-        createDatoLoader(bucketPathPattern),
-        createSyncLoader(),
-        createFlatLoader(),
-        createEnsureKeyOrderLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "vtt":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createVttLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "php":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createPhpLoader(),
-        createSyncLoader(),
-        createFlatLoader(),
-        createEnsureKeyOrderLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "vue-json":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createVueJsonLoader(),
-        createSyncLoader(),
-        createFlatLoader(),
-        createEnsureKeyOrderLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "typescript":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createFormatterLoader(
-          options.formatter,
-          "typescript",
-          bucketPathPattern,
-        ),
-        createLockedPatternsLoader(lockedPatterns),
-        createTypescriptLoader(),
-        createFlatLoader(),
-        createEnsureKeyOrderLoader(),
-        createSyncLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "twig":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createTwigLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "txt":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createTxtLoader(),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
-    case "json-dictionary":
-      return composeLoaders(
-        createTextFileLoader(bucketPathPattern),
-        createFormatterLoader(options.formatter, "json", bucketPathPattern),
-        createLockedPatternsLoader(lockedPatterns),
-        createJsonLoader(),
-        createJsonKeysLoader(),
-        createEnsureKeyOrderLoader(),
-        createFlatLoader(),
-        createInjectLocaleLoader(options.injectLocale),
-        createLockedKeysLoader(lockedKeys || []),
-        createIgnoredKeysLoader(ignoredKeys || []),
-        createPreservedKeysLoader(preservedKeys || []),
-        createSyncLoader(),
-        createUnlocalizableLoader(
-          options.returnUnlocalizedKeys,
-          localizableKeys,
-        ),
-      );
+  // Each entry composes the loader pipeline for one bucket type. The closures
+  // capture the function parameters exactly as the previous switch cases did,
+  // so loader order and behavior are preserved. Adding a new bucket type is now
+  // a single declarative entry instead of a new switch case.
+  const factories: Record<string, () => ILoader<any, any>[]> = {
+    ail: () => [
+      createTextFileLoader(bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createAilLoader(),
+      createEnsureKeyOrderLoader(),
+      createFlatLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    android: () => [
+      createTextFileLoader(bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createAndroidLoader(),
+      createEnsureKeyOrderLoader(),
+      createFlatLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    csv: () => [
+      createTextFileLoader(bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createCsvLoader({ keyColumn: options.keyColumn }),
+      createEnsureKeyOrderLoader(),
+      createFlatLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    "csv-per-locale": () => [
+      createTextFileLoader(bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createCsvPerLocaleLoader(),
+      createEnsureKeyOrderLoader(),
+      createFlatLoader(),
+      createLockedKeysLoader(normalizeCsvPatterns(lockedKeys || [])),
+      createIgnoredKeysLoader(normalizeCsvPatterns(ignoredKeys || [])),
+      createPreservedKeysLoader(normalizeCsvPatterns(preservedKeys || [])),
+      createSyncLoader(),
+      createUnlocalizableLoader(
+        options.returnUnlocalizedKeys,
+        normalizeCsvPatterns(localizableKeys || []),
+      ),
+    ],
+    html: () => [
+      createTextFileLoader(bucketPathPattern),
+      createFormatterLoader(options.formatter, "html", bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createHtmlLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    ejs: () => [
+      createTextFileLoader(bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createEjsLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    json: () => [
+      createTextFileLoader(bucketPathPattern),
+      createFormatterLoader(options.formatter, "json", bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createJsonLoader(),
+      createEnsureKeyOrderLoader(),
+      createFlatLoader(),
+      createInjectLocaleLoader(options.injectLocale),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    json5: () => [
+      createTextFileLoader(bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createJson5Loader(),
+      createEnsureKeyOrderLoader(),
+      createFlatLoader(),
+      createInjectLocaleLoader(options.injectLocale),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    jsonc: () => [
+      createTextFileLoader(bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createJsoncLoader(),
+      createEnsureKeyOrderLoader(),
+      createFlatLoader(),
+      createInjectLocaleLoader(options.injectLocale),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    markdown: () => [
+      createTextFileLoader(bucketPathPattern),
+      createFormatterLoader(options.formatter, "markdown", bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createMarkdownLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    markdoc: () => [
+      createTextFileLoader(bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createMarkdocLoader(),
+      createFlatLoader(),
+      createEnsureKeyOrderLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    mdx: () => [
+      createTextFileLoader(bucketPathPattern),
+      createFormatterLoader(options.formatter, "mdx", bucketPathPattern),
+      createMdxCodePlaceholderLoader(),
+      createLockedPatternsLoader(lockedPatterns),
+      createMdxFrontmatterSplitLoader(),
+      createMdxSectionsSplit2Loader(),
+      createLocalizableMdxDocumentLoader(),
+      createFlatLoader(),
+      createEnsureKeyOrderLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    mjml: () => [
+      createTextFileLoader(bucketPathPattern),
+      createFormatterLoader(options.formatter, "html", bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createMjmlLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    po: () => [
+      createTextFileLoader(bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createPoLoader(),
+      createFlatLoader(),
+      createEnsureKeyOrderLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createVariableLoader({ type: "python" }),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    properties: () => [
+      createTextFileLoader(bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createPropertiesLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    "xcode-strings": () => [
+      createTextFileLoader(bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createXcodeStringsLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    "xcode-stringsdict": () => [
+      createTextFileLoader(bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createXcodeStringsdictLoader(),
+      createFlatLoader(),
+      createEnsureKeyOrderLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    "xcode-xcstrings": () => [
+      createTextFileLoader(bucketPathPattern),
+      createPlutilJsonTextLoader(),
+      createLockedPatternsLoader(lockedPatterns),
+      createJsonLoader(),
+      createXcodeXcstringsLoader(options.defaultLocale),
+      createFlatLoader(),
+      createEnsureKeyOrderLoader(),
+      createLockedKeysLoader(encodeKeys(lockedKeys || [])),
+      createIgnoredKeysLoader(encodeKeys(ignoredKeys || [])),
+      createPreservedKeysLoader(encodeKeys(preservedKeys || [])),
+      createSyncLoader(),
+      createVariableLoader({ type: "ieee" }),
+      createUnlocalizableLoader(
+        options.returnUnlocalizedKeys,
+        encodeKeys(localizableKeys || []),
+      ),
+    ],
+    "xcode-xcstrings-v2": () => [
+      createTextFileLoader(bucketPathPattern),
+      createPlutilJsonTextLoader(),
+      createLockedPatternsLoader(lockedPatterns),
+      createJsonLoader(),
+      createXcodeXcstringsV2Loader(options.defaultLocale),
+      createFlatLoader(),
+      createEnsureKeyOrderLoader(),
+      createLockedKeysLoader(encodeKeys(lockedKeys || [])),
+      createIgnoredKeysLoader(encodeKeys(ignoredKeys || [])),
+      createPreservedKeysLoader(encodeKeys(preservedKeys || [])),
+      createSyncLoader(),
+      createVariableLoader({ type: "ieee" }),
+      createUnlocalizableLoader(
+        options.returnUnlocalizedKeys,
+        encodeKeys(localizableKeys || []),
+      ),
+    ],
+    yaml: () => [
+      createTextFileLoader(bucketPathPattern),
+      createFormatterLoader(options.formatter, "yaml", bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createYamlLoader(),
+      createFlatLoader(),
+      createEnsureKeyOrderLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    "yaml-root-key": () => [
+      createTextFileLoader(bucketPathPattern),
+      createFormatterLoader(options.formatter, "yaml", bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createYamlLoader(),
+      createRootKeyLoader(true),
+      createFlatLoader(),
+      createEnsureKeyOrderLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    flutter: () => [
+      createTextFileLoader(bucketPathPattern),
+      createFormatterLoader(options.formatter, "json", bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createJsonLoader(),
+      createEnsureKeyOrderLoader(),
+      createFlutterLoader(),
+      createFlatLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    xliff: () => [
+      createTextFileLoader(bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createXliffLoader(),
+      createFlatLoader(),
+      createEnsureKeyOrderLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    xml: () => [
+      createTextFileLoader(bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createXmlLoader(),
+      createFlatLoader(),
+      createEnsureKeyOrderLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    srt: () => [
+      createTextFileLoader(bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createSrtLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    dato: () => [
+      createDatoLoader(bucketPathPattern),
+      createSyncLoader(),
+      createFlatLoader(),
+      createEnsureKeyOrderLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    vtt: () => [
+      createTextFileLoader(bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createVttLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    php: () => [
+      createTextFileLoader(bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createPhpLoader(),
+      createSyncLoader(),
+      createFlatLoader(),
+      createEnsureKeyOrderLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    "vue-json": () => [
+      createTextFileLoader(bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createVueJsonLoader(),
+      createSyncLoader(),
+      createFlatLoader(),
+      createEnsureKeyOrderLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    typescript: () => [
+      createTextFileLoader(bucketPathPattern),
+      createFormatterLoader(options.formatter, "typescript", bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createTypescriptLoader(),
+      createFlatLoader(),
+      createEnsureKeyOrderLoader(),
+      createSyncLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    twig: () => [
+      createTextFileLoader(bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createTwigLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    txt: () => [
+      createTextFileLoader(bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createTxtLoader(),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+    "json-dictionary": () => [
+      createTextFileLoader(bucketPathPattern),
+      createFormatterLoader(options.formatter, "json", bucketPathPattern),
+      createLockedPatternsLoader(lockedPatterns),
+      createJsonLoader(),
+      createJsonKeysLoader(),
+      createEnsureKeyOrderLoader(),
+      createFlatLoader(),
+      createInjectLocaleLoader(options.injectLocale),
+      createLockedKeysLoader(lockedKeys || []),
+      createIgnoredKeysLoader(ignoredKeys || []),
+      createPreservedKeysLoader(preservedKeys || []),
+      createSyncLoader(),
+      createUnlocalizableLoader(options.returnUnlocalizedKeys, localizableKeys),
+    ],
+  };
+
+  const factory = factories[bucketType];
+  if (!factory) {
+    throw new Error(`Unsupported bucket type: ${bucketType}`);
   }
+
+  return composeLoaders(...factory());
 }
